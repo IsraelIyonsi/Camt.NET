@@ -2,7 +2,7 @@ namespace Camt.Tests;
 
 public class CamtTests
 {
-    private static CamtDocument ParseSample() => Camt.Parse(Samples.Camt053);
+    private static CamtDocument ParseSample() => CamtStatement.Parse(Samples.Camt053);
 
     [Fact]
     public void Parses_message_type_as_statement()
@@ -84,7 +84,7 @@ public class CamtTests
     {
         string xml = Samples.Camt053.Replace("camt.053.001.02", version, StringComparison.Ordinal);
 
-        CamtDocument document = Camt.Parse(xml);
+        CamtDocument document = CamtStatement.Parse(xml);
 
         Assert.Equal(CamtMessageType.BankToCustomerStatement, document.MessageType);
         Assert.Equal("NG29GTBI0123456789", document.Statements[0].AccountId);
@@ -97,7 +97,7 @@ public class CamtTests
     [InlineData("<Root><Child/></Root>")]
     public void TryParse_returns_false_on_garbage(string garbage)
     {
-        bool ok = Camt.TryParse(garbage, out CamtDocument? document);
+        bool ok = CamtStatement.TryParse(garbage, out CamtDocument? document);
 
         Assert.False(ok);
         Assert.Null(document);
@@ -108,7 +108,7 @@ public class CamtTests
     [InlineData("<Document><Unknown/></Document>")]
     public void Parse_throws_on_garbage(string garbage)
     {
-        Assert.Throws<CamtParseException>(() => Camt.Parse(garbage));
+        Assert.Throws<CamtParseException>(() => CamtStatement.Parse(garbage));
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public class CamtTests
             .Replace("<Stmt>", "<Ntfctn>", StringComparison.Ordinal)
             .Replace("</Stmt>", "</Ntfctn>", StringComparison.Ordinal);
 
-        Assert.Equal(CamtMessageType.BankToCustomerAccountReport, Camt.Parse(report).MessageType);
-        Assert.Equal(CamtMessageType.BankToCustomerDebitCreditNotification, Camt.Parse(notification).MessageType);
+        Assert.Equal(CamtMessageType.BankToCustomerAccountReport, CamtStatement.Parse(report).MessageType);
+        Assert.Equal(CamtMessageType.BankToCustomerDebitCreditNotification, CamtStatement.Parse(notification).MessageType);
     }
 
     [Fact]
@@ -151,6 +151,6 @@ public class CamtTests
             "<Othr><Id>0123456789</Id></Othr>",
             StringComparison.Ordinal);
 
-        Assert.Equal("0123456789", Camt.Parse(xml).Statements[0].AccountId);
+        Assert.Equal("0123456789", CamtStatement.Parse(xml).Statements[0].AccountId);
     }
 }

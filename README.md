@@ -21,7 +21,7 @@ dotnet add package Camt.Net
 ```csharp
 using Camt;
 
-CamtDocument doc = Camt.Parse(xml); // string or Stream
+CamtDocument doc = CamtStatement.Parse(xml); // string or Stream
 
 foreach (Statement statement in doc.Statements)
 {
@@ -42,7 +42,7 @@ foreach (Statement statement in doc.Statements)
 Non-throwing variant:
 
 ```csharp
-if (Camt.TryParse(xml, out CamtDocument? doc))
+if (CamtStatement.TryParse(xml, out CamtDocument? doc))
 {
     // use doc
 }

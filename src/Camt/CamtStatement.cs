@@ -8,7 +8,7 @@ namespace Camt;
 /// Entry point for parsing ISO 20022 bank statement XML (camt.053, camt.052, camt.054)
 /// into a typed <see cref="CamtDocument"/>.
 /// </summary>
-public static class Camt
+public static class CamtStatement
 {
     /// <summary>
     /// Parses an ISO 20022 camt XML string into a <see cref="CamtDocument"/>.
