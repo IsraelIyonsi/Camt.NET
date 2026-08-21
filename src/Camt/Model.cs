@@ -53,12 +53,14 @@ public enum CreditDebit
 /// <param name="Currency">The ISO 4217 currency code of the amount.</param>
 /// <param name="CreditDebit">Whether the balance is a credit or debit balance.</param>
 /// <param name="Date">The date the balance applies to, when present.</param>
+/// <param name="ProprietaryCode">The raw bank-specific balance code from a <c>&lt;Prtry&gt;</c> element, when the balance type is not a standard ISO code; otherwise <see langword="null"/>. When populated, <see cref="Type"/> is <see cref="BalanceType.Other"/>.</param>
 public sealed record Balance(
     BalanceType Type,
     decimal Amount,
     string Currency,
     CreditDebit CreditDebit,
-    DateOnly? Date)
+    DateOnly? Date,
+    string? ProprietaryCode = null)
 {
     /// <summary>
     /// The amount signed by its credit/debit indicator: positive for a credit balance, negative for a debit balance.
@@ -77,6 +79,8 @@ public sealed record Balance(
 /// <param name="Reference">The account servicer entry reference, when present.</param>
 /// <param name="AdditionalInfo">Free-text additional entry information, when present.</param>
 /// <param name="Status">The entry status code (for example BOOK or PDNG), when present.</param>
+/// <param name="ProprietaryCode">The raw bank-specific status code from a <c>&lt;Prtry&gt;</c> element under the entry status, when the status is not a standard ISO code; otherwise <see langword="null"/>.</param>
+/// <param name="BankTransactionCode">The bank transaction code that categorizes the entry: the ISO domain, family and sub-family joined by <c>/</c> (for example <c>PMNT/RCDT/ESCT</c>), or the proprietary code when no ISO structure is present; otherwise <see langword="null"/>.</param>
 public sealed record Entry(
     decimal Amount,
     string Currency,
@@ -85,7 +89,9 @@ public sealed record Entry(
     DateOnly? ValueDate,
     string? Reference,
     string? AdditionalInfo,
-    string? Status)
+    string? Status,
+    string? ProprietaryCode = null,
+    string? BankTransactionCode = null)
 {
     /// <summary>
     /// The amount signed by its credit/debit indicator: positive for a credit entry, negative for a debit entry.

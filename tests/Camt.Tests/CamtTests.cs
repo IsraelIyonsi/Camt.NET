@@ -153,4 +153,65 @@ public class CamtTests
 
         Assert.Equal("0123456789", CamtStatement.Parse(xml).Statements[0].AccountId);
     }
+
+    [Fact]
+    public void Standard_iso_balance_has_no_proprietary_code()
+    {
+        Statement statement = ParseSample().Statements[0];
+
+        Assert.All(statement.Balances, balance => Assert.Null(balance.ProprietaryCode));
+    }
+
+    [Fact]
+    public void Proprietary_balance_code_is_surfaced_and_type_is_other()
+    {
+        Balance balance = CamtStatement.Parse(Samples.Camt053WithProprietaryBalance).Statements[0].Balances.Single();
+
+        Assert.Equal(BalanceType.Other, balance.Type);
+        Assert.Equal("LEDGER", balance.ProprietaryCode);
+        Assert.Equal(2500.00m, balance.Amount);
+    }
+
+    [Fact]
+    public void Parses_camt052_report_with_message_type_and_entries()
+    {
+        CamtDocument document = CamtStatement.Parse(Samples.Camt052);
+
+        Assert.Equal(CamtMessageType.BankToCustomerAccountReport, document.MessageType);
+
+        Statement statement = Assert.Single(document.Statements);
+        Assert.Equal("RPT-2024-001", statement.Id);
+
+        Entry entry = Assert.Single(statement.Entries);
+        Assert.Equal(300.00m, entry.Amount);
+        Assert.Equal(CreditDebit.Credit, entry.CreditDebit);
+        Assert.Equal("PDNG", entry.Status);
+        Assert.Equal("PMNT/RCDT/ESCT", entry.BankTransactionCode);
+    }
+
+    [Fact]
+    public void Parses_camt054_notification_with_message_type_and_entries()
+    {
+        CamtDocument document = CamtStatement.Parse(Samples.Camt054);
+
+        Assert.Equal(CamtMessageType.BankToCustomerDebitCreditNotification, document.MessageType);
+
+        Statement statement = Assert.Single(document.Statements);
+        Assert.Equal("NTF-2024-001", statement.Id);
+
+        Entry entry = Assert.Single(statement.Entries);
+        Assert.Equal(750.00m, entry.Amount);
+        Assert.Equal(CreditDebit.Credit, entry.CreditDebit);
+        Assert.Equal("SETTLED", entry.ProprietaryCode);
+        Assert.Equal("NTRF+00100", entry.BankTransactionCode);
+    }
+
+    [Fact]
+    public void Entry_without_bank_transaction_code_leaves_it_null()
+    {
+        Entry first = ParseSample().Statements[0].Entries[0];
+
+        Assert.Null(first.BankTransactionCode);
+        Assert.Null(first.ProprietaryCode);
+    }
 }

@@ -9,6 +9,8 @@ namespace Camt;
 /// </summary>
 internal static class CamtParser
 {
+    private const string BankTransactionCodeSeparator = "/";
+
     private static readonly (string Wrapper, string Block, CamtMessageType Type)[] MessageShapes =
     {
         (Names.StatementWrapper, Names.StatementBlock, CamtMessageType.BankToCustomerStatement),
@@ -98,8 +100,9 @@ internal static class CamtParser
         CreditDebit creditDebit = ReadCreditDebit(Child(balance, Names.CreditDebitIndicator)?.Value);
         BalanceType type = MapBalanceType(ReadBalanceCode(balance));
         DateOnly? date = ReadDate(Child(balance, Names.Date));
+        string? proprietaryCode = ReadProprietary(Child(balance, Names.Type));
 
-        return new Balance(type, value, currency, creditDebit, date);
+        return new Balance(type, value, currency, creditDebit, date, proprietaryCode);
     }
 
     private static Entry ReadEntry(XElement entry)
@@ -114,8 +117,20 @@ internal static class CamtParser
         string? reference = NullIfEmpty(Child(entry, Names.EntryReference)?.Value.Trim());
         string? additionalInfo = NullIfEmpty(Child(entry, Names.AdditionalEntryInfo)?.Value.Trim());
         string? status = ReadStatus(entry);
+        string? proprietaryCode = ReadProprietary(Child(entry, Names.Status));
+        string? bankTransactionCode = ReadBankTransactionCode(entry);
 
-        return new Entry(value, currency, creditDebit, bookingDate, valueDate, reference, additionalInfo, status);
+        return new Entry(
+            value,
+            currency,
+            creditDebit,
+            bookingDate,
+            valueDate,
+            reference,
+            additionalInfo,
+            status,
+            proprietaryCode,
+            bankTransactionCode);
     }
 
     private static string? ReadBalanceCode(XElement balance)
@@ -136,6 +151,56 @@ internal static class CamtParser
         XElement? code = Child(status, Names.Code);
         string value = (code ?? status).Value.Trim();
         return NullIfEmpty(value);
+    }
+
+    private static string? ReadProprietary(XElement? container)
+    {
+        if (container is null)
+        {
+            return null;
+        }
+
+        XElement? proprietary = Child(container, Names.Proprietary)
+            ?? Child(Child(container, Names.CodeOrProprietary), Names.Proprietary);
+        if (proprietary is null)
+        {
+            return null;
+        }
+
+        XElement? code = Child(proprietary, Names.Code);
+        return NullIfEmpty((code ?? proprietary).Value.Trim());
+    }
+
+    private static string? ReadBankTransactionCode(XElement entry)
+    {
+        XElement? bankTransactionCode = Child(entry, Names.BankTransactionCode);
+        if (bankTransactionCode is null)
+        {
+            return null;
+        }
+
+        XElement? domain = Child(bankTransactionCode, Names.Domain);
+        if (domain is not null)
+        {
+            XElement? family = Child(domain, Names.Family);
+            string[] parts =
+            {
+                Child(domain, Names.Code)?.Value.Trim() ?? string.Empty,
+                Child(family, Names.Code)?.Value.Trim() ?? string.Empty,
+                Child(family, Names.SubFamilyCode)?.Value.Trim() ?? string.Empty,
+            };
+
+            string joined = string.Join(
+                BankTransactionCodeSeparator,
+                parts.Where(part => !string.IsNullOrEmpty(part)));
+
+            if (!string.IsNullOrEmpty(joined))
+            {
+                return joined;
+            }
+        }
+
+        return ReadProprietary(bankTransactionCode);
     }
 
     private static BalanceType MapBalanceType(string? code) => code switch

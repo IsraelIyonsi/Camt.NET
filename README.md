@@ -68,10 +68,20 @@ Money is `decimal` throughout and parsed with `InvariantCulture`, so there is no
 
 - `CamtDocument { CamtMessageType MessageType, IReadOnlyList<Statement> Statements }`
 - `Statement { string? Id, string? AccountId, string? Currency, IReadOnlyList<Balance> Balances, IReadOnlyList<Entry> Entries }`
-- `Balance { BalanceType Type, decimal Amount, string Currency, CreditDebit CreditDebit, DateOnly? Date, decimal SignedAmount }`
-- `Entry { decimal Amount, string Currency, CreditDebit CreditDebit, DateOnly? BookingDate, DateOnly? ValueDate, string? Reference, string? AdditionalInfo, string? Status, decimal SignedAmount }`
+- `Balance { BalanceType Type, decimal Amount, string Currency, CreditDebit CreditDebit, DateOnly? Date, string? ProprietaryCode, decimal SignedAmount }`
+- `Entry { decimal Amount, string Currency, CreditDebit CreditDebit, DateOnly? BookingDate, DateOnly? ValueDate, string? Reference, string? AdditionalInfo, string? Status, string? ProprietaryCode, string? BankTransactionCode, decimal SignedAmount }`
 
 `AccountId` prefers the IBAN and falls back to the proprietary other identifier. `BalanceType` maps the ISO codes: `OPBD`/`OPAV`/`PRCD` to `Opening`, `CLBD`/`CLAV` to `Closing`, `ITBD`/`ITAV` to `Interim`, everything else to `Other`.
+
+## Proprietary codes and bank transaction codes
+
+Banks often carry their own codes alongside (or instead of) the standard ISO ones. `Camt.Net` surfaces these raw values instead of discarding them:
+
+- `Balance.ProprietaryCode` holds the raw code from a `<Prtry>` balance type, for example `LEDGER`. When it is populated, `Balance.Type` is `BalanceType.Other`, so a consumer can still read the exact bank code.
+- `Entry.ProprietaryCode` holds the raw proprietary status code from the entry `<Sts>` when it is not a standard ISO status.
+- `Entry.BankTransactionCode` categorizes the entry: the ISO domain, family and sub-family joined by `/` (for example `PMNT/RCDT/ESCT`), or the proprietary `<BkTxCd><Prtry><Cd>` value (for example `NTRF+00100`) when no ISO structure is present.
+
+All three are additive and default to `null` when the source XML does not carry them.
 
 ## Namespace handling
 
@@ -81,7 +91,7 @@ Money is `decimal` throughout and parsed with `InvariantCulture`, so there is no
 
 - Parse-only. This library reads XML; it does not generate it.
 - `camt.05x` statement family only (`camt.053`, `camt.052`, `camt.054`). Other ISO 20022 message groups are out of scope.
-- The model surfaces the core statement, balance and entry fields. Deep sub-structures such as full structured remittance, related parties and bank transaction codes are not mapped in v1.
+- The model surfaces the core statement, balance and entry fields, plus proprietary balance/status codes and the entry bank transaction code. Deeper sub-structures such as full structured remittance and related parties are not mapped.
 - `decimal` output and `DateOnly` input/output. Time-of-day on `DtTm` dates is intentionally dropped.
 
 ## License

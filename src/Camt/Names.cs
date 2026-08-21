@@ -27,6 +27,7 @@ internal static class Names
     internal const string Type = "Tp";
     internal const string CodeOrProprietary = "CdOrPrtry";
     internal const string Code = "Cd";
+    internal const string Proprietary = "Prtry";
     internal const string Amount = "Amt";
     internal const string CreditDebitIndicator = "CdtDbtInd";
     internal const string Date = "Dt";
@@ -38,6 +39,11 @@ internal static class Names
     internal const string EntryReference = "NtryRef";
     internal const string AdditionalEntryInfo = "AddtlNtryInf";
     internal const string Status = "Sts";
+
+    internal const string BankTransactionCode = "BkTxCd";
+    internal const string Domain = "Domn";
+    internal const string Family = "Fmly";
+    internal const string SubFamilyCode = "SubFmlyCd";
 }
 
 /// <summary>
